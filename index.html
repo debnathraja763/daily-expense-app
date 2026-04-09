@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Expense App</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 15px;
+            color: #1e293b;
+        }
+
+        .header {
+            text-align: center;
+            padding: 10px 0;
+            margin-bottom: 15px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            margin: 0;
+            color: var(--primary);
+        }
+
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        .stat-card span {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .stat-card div {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: #0f172a;
+        }
+
+        .full-width {
+            grid-column: span 2;
+            background: #dcfce7;
+            border: 1px solid #bbf7d0;
+        }
+
+        .full-width div {
+            color: #166534;
+            font-size: 22px;
+        }
+
+        /* Form */
+        .form-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        #msg {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .loader {
+            display: none;
+            margin: 10px auto;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Expense Tracker</h1>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>Total KM</span>
+            <div id="dash-km">0</div>
+        </div>
+        <div class="stat-card">
+            <span>Extra Cost</span>
+            <div id="dash-extra">₹0</div>
+        </div>
+        <div class="stat-card full-width">
+            <span>Total Payable (Weekly)</span>
+            <div id="dash-total">₹0.00</div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="input-group">
+            <label>Date</label>
+            <input type="date" id="date">
+        </div>
+        <div class="input-group">
+            <label>Opening KM</label>
+            <input type="number" id="open" placeholder="00000" inputmode="numeric">
+        </div>
+        <div class="input-group">
+            <label>Closing KM</label>
+            <input type="number" id="close" placeholder="00000" inputmode="numeric">
+        </div>
+        <div class="input-group">
+            <label>Extra Expense (₹)</label>
+            <input type="number" id="extra" value="0" inputmode="numeric">
+        </div>
+        <button onclick="saveData()">Submit Entry</button>
+        <div class="loader" id="loader"></div>
+        <div id="msg"></div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwfjpveTXK9fQPHFU_MwOUEidnOFklLJapK1JryCApnxpsDV10uiNJ3TLNbCj7RyWkE/exec";
+
+        // অ্যাপ খোলার সাথে সাথে ড্যাশবোর্ড আপডেট হবে
+        window.onload = refreshDashboard;
+
+        function refreshDashboard() {
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                body: JSON.stringify({ action: "getStats" })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('dash-km').innerText = data.km;
+                    document.getElementById('dash-extra').innerText = "₹" + data.extra;
+                    document.getElementById('dash-total').innerText = "₹" + data.claim;
+                }).catch(e => console.log("Stats error"));
+        }
+
+        function saveData() {
+            const btn = document.querySelector('button');
+            const loader = document.getElementById('loader');
+            const msg = document.getElementById('msg');
+
+            const payload = {
+                date: document.getElementById('date').value,
+                open: document.getElementById('open').value,
+                close: document.getElementById('close').value,
+                extra: document.getElementById('extra').value
+            };
+
+            if (!payload.date || !payload.open || !payload.close) {
+                alert("Please fill all fields!"); return;
+            }
+
+            btn.style.display = 'none';
+            loader.style.display = 'block';
+            msg.innerText = "Syncing with Sheet...";
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                body: JSON.stringify(payload)
+            })
+                .then(() => {
+                    msg.innerText = "Entry Saved Successfully! ✅";
+                    msg.style.color = "green";
+                    setTimeout(() => {
+                        msg.innerText = "";
+                        btn.style.display = 'block';
+                        loader.style.display = 'none';
+                        refreshDashboard(); // ডেটা সেভ হওয়ার পর ড্যাশবোর্ড আপডেট
+                        document.getElementById('open').value = payload.close;
+                        document.getElementById('close').value = "";
+                        document.getElementById('extra').value = "0";
+                    }, 2000);
+                })
+                .catch(() => {
+                    alert("Error saving data");
+                    btn.style.display = 'block';
+                    loader.style.display = 'none';
+                });
+        }
+    </script>
+
+</body>
+
+</html>
